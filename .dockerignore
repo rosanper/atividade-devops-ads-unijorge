@@ -1,0 +1,17 @@
+# Controle de versão e arquivos de IDE
+.git
+.github
+.idea
+.vscode
+*.iml
+
+# Arquivos temporários e logs
+*.log
+.DS_Store
+
+# Mantém somente o JAR necessário dentro de target/
+target/*
+!target/bytestore-0.0.1-SNAPSHOT.jar
+
+# Arquivos de teste não são necessários para executar o contêiner
+src/test

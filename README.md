@@ -192,3 +192,98 @@ Seguimos a especificação *Conventional Commits*:
 
 A aplicação estará disponível em `http://localhost:8080` e o console do banco H2 poderá ser acessado em `http://localhost:8080/h2-console` (conforme configurado no `application.properties`).
 
+
+
+---
+
+## 🐳 Execução com Docker (Prática 3)
+
+A aplicação ByteStore também pode ser executada em um contêiner Docker. A imagem utiliza o Java 25 (JRE) e contém o JAR executável gerado pelo Maven. As dependências do Spring Boot já estão empacotadas no JAR.
+
+### Pré-requisitos
+
+* Docker Desktop instalado e em execução;
+* WSL 2 habilitado no Windows, quando utilizado o backend WSL 2;
+* Maven Wrapper disponível no projeto (`mvnw.cmd`).
+
+### 1. Gerar o JAR da aplicação
+
+No PowerShell, dentro da pasta raiz do projeto, execute:
+
+```powershell
+.\mvnw.cmd -B -ntp clean verify
+```
+
+Esse comando compila a aplicação, executa os testes e gera o JAR em `target/`.
+
+### 2. Construir a imagem Docker
+
+```powershell
+docker build -t bytestore:1.0 .
+```
+
+O Docker utiliza o `Dockerfile` para criar uma imagem chamada `bytestore`, identificada pela versão `1.0`.
+
+### 3. Executar o contêiner
+
+```powershell
+docker run -d --name bytestore-app -p 8080:8080 bytestore:1.0
+```
+
+A aplicação ficará disponível em `http://localhost:8080`.
+
+### 4. Validar a aplicação
+
+Para consultar os produtos pela API:
+
+```powershell
+Invoke-RestMethod http://localhost:8080/api/produtos
+```
+
+Para consultar o carrinho:
+
+```powershell
+Invoke-RestMethod http://localhost:8080/api/carrinho
+```
+
+Também é possível verificar o estado do contêiner:
+
+```powershell
+docker ps
+```
+
+Consultar os logs:
+
+```powershell
+docker logs bytestore-app
+```
+
+### 5. Parar e remover o contêiner
+
+```powershell
+docker stop bytestore-app
+docker rm bytestore-app
+```
+
+### 6. Gerenciar a imagem
+
+Listar as imagens locais:
+
+```powershell
+docker images
+```
+
+Remover a imagem, depois de parar e remover o contêiner:
+
+```powershell
+docker rmi bytestore:1.0
+```
+
+### Arquivos Docker
+
+* `Dockerfile`: define a imagem base Java 25, o diretório de trabalho, a cópia do JAR, a porta e o comando de inicialização.
+* `.dockerignore`: evita enviar ao contexto de construção arquivos de versionamento, IDE, testes e arquivos desnecessários de `target/`, mantendo o JAR utilizado pela imagem.
+
+### Integração com a pipeline CI
+
+O workflow `.github/workflows/ci.yml` mantém as etapas de compilação e testes. Após a validação, constrói a imagem Docker, exporta a imagem para `target/bytestore-image.tar` e disponibiliza o JAR e a imagem como artefatos da execução do GitHub Actions.

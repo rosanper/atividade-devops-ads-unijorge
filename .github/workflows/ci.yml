@@ -38,11 +38,20 @@ jobs:
       - name: Test - Executar testes e cobertura
         run: ./mvnw -B -ntp verify
 
-      # Etapa 3 - Artifact
-      - name: Artifact - Disponibilizar aplicação
+      # Etapa 3 - Docker: construir e exportar a imagem
+      - name: Docker - Construir imagem da aplicação
+        run: docker build -t bytestore:${{ github.run_number }} .
+
+      - name: Docker - Exportar imagem como arquivo TAR
+        run: docker save -o target/bytestore-image.tar bytestore:${{ github.run_number }}
+
+      # Etapa 4 - Artifact
+      - name: Artifact - Disponibilizar aplicação e imagem Docker
         uses: actions/upload-artifact@v7
         with:
           name: bytestore-${{ github.run_number }}
-          path: target/*.jar
+          path: |
+            target/*.jar
+            target/bytestore-image.tar
           if-no-files-found: error
           retention-days: 7
