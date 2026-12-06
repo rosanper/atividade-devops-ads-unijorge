@@ -89,7 +89,7 @@ jobs:
         run: docker build -t bytestore:${{ github.sha }} .
 
       - name: Trivy - Analisar vulnerabilidades da imagem
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: bytestore:${{ github.sha }}
           format: table
