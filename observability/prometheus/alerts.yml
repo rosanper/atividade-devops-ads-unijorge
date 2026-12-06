@@ -1,0 +1,49 @@
+groups:
+  - name: bytestore
+    rules:
+      # 1. CPU do processo acima de 80%
+      - alert: CpuAlta
+        expr: process_cpu_usage{job="bytestore"} > 0.8
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU acima de 80%"
+          description: "Uso de CPU da aplicação em {{ $value | humanizePercentage }}."
+
+      # 2. Taxa de erros HTTP 5xx acima de 5%
+      - alert: TaxaDeErrosAlta
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="bytestore", status=~"5..", uri!~"/actuator.*"}[1m]))
+          /
+          sum(rate(http_server_requests_seconds_count{job="bytestore", uri!~"/actuator.*"}[1m]))
+          > 0.05
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Taxa de erros acima de 5%"
+          description: "{{ $value | humanizePercentage }} das requisições estão falhando (5xx)."
+
+      # 3. Tempo de resposta (p95) acima de 1 segundo
+      - alert: TempoDeRespostaAlto
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{job="bytestore", uri!~"/actuator.*"}[1m]))
+          ) > 1
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Tempo de resposta p95 acima de 1s"
+          description: "p95 em {{ $value | humanizeDuration }}."
+
+      # 4. Aplicação fora do ar
+      - alert: AplicacaoForaDoAr
+        expr: up{job="bytestore"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Aplicação fora do ar"
+          description: "O Prometheus não consegue coletar métricas da ByteStore."

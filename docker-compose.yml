@@ -1,0 +1,46 @@
+# Sobe a ByteStore completa: aplicação, Prometheus e Grafana.
+#
+# Antes, gere o JAR usado pelo Dockerfile:
+#   .\mvnw.cmd -B -ntp clean verify
+# Depois:
+#   docker compose up -d --build
+#
+# Aplicação:  http://127.0.0.1:8080
+# Prometheus: http://127.0.0.1:9090
+# Grafana:    http://127.0.0.1:3000
+services:
+  app:
+    build: .
+    image: bytestore:1.0
+    container_name: bytestore-app
+    ports:
+      - "8080:8080"
+    environment:
+      # Falha controlada do checkout (Prática 5). Padrão: desligada.
+      BYTESTORE_FALHA_CHECKOUT: "${FALHA_CHECKOUT:-false}"
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:12.0.2
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      # Acesso sem login, apenas para o laboratório.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
