@@ -1,0 +1,37 @@
+---
+# Prepara um servidor Ubuntu para executar a ByteStore em contêiner.
+- name: Preparar ambiente da ByteStore
+  hosts: servidores
+  become: true
+
+  tasks:
+    - name: Instalar Docker
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - python3-docker
+        state: present
+        update_cache: true
+
+    - name: Garantir que o Docker está ativo
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Construir a imagem da aplicação
+      community.docker.docker_image:
+        name: bytestore
+        tag: "1.0"
+        source: build
+        build:
+          path: "{{ playbook_dir }}/../.."
+
+    - name: Executar o contêiner
+      community.docker.docker_container:
+        name: bytestore
+        image: bytestore:1.0
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "8080:8080"
