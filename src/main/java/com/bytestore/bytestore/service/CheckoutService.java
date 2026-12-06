@@ -68,9 +68,9 @@ public class CheckoutService {
         BigDecimal total = carrinho.getValorTotal();
         carrinhoRepository.delete(carrinho);
 
+        // Não registrar valores financeiros ou dados do carrinho nos logs.
         log.atInfo()
                 .addKeyValue("action", "checkout")
-                .addKeyValue("valor_total", total)
                 .log("Checkout concluído");
 
         return new CheckoutResponse("CONCLUIDO", total);
